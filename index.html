@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light only">
 <title>경매도우미 지도 — 재개발 경매 물건 한눈에</title>
 <meta name="theme-color" content="#F8FAFC">
-<meta name="description" content="2026-12-21 기준 서울·경기 재개발 경매 물건 3,651건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 매칭 · HUG 포기 · 공시가격 · 주변 낙찰가율 · 경매마당 보강)">
+<meta name="description" content="2026-12-22 기준 서울·경기 재개발 경매 물건 3,831건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 매칭 · HUG 포기 · 공시가격 · 주변 낙찰가율 · 경매마당 보강)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -407,10 +407,10 @@
     </div>
   </div>
   <div class="chips" id="quickChips" role="group" aria-label="빠른 필터">
-    <button class="chip chip-amber" data-quick="matched" aria-pressed="false">정비구역 <b>314</b></button>
-    <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>101</b></button>
-    <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>1074</b></button>
-    <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>635</b></button>
+    <button class="chip chip-amber" data-quick="matched" aria-pressed="false">정비구역 <b>320</b></button>
+    <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>574</b></button>
+    <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>1078</b></button>
+    <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>669</b></button>
   </div>
 </header>
 
@@ -1610,8 +1610,8 @@
   // ───────────────────────── 부팅 ─────────────────────────
   function boot() {
     Promise.all([
-      fetch('data/auctions.json?v=20261221-1513', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('auctions ' + r.status); return r.json(); }),
-      fetch('data/zones.json?v=20261221-1513', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('zones ' + r.status); return r.json(); })
+      fetch('data/auctions.json?v=20261222-0833', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('auctions ' + r.status); return r.json(); }),
+      fetch('data/zones.json?v=20261222-0833', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('zones ' + r.status); return r.json(); })
     ]).then(function (res) {
       prepareData(res[0], res[1]);
       var c = META.counts || {};
