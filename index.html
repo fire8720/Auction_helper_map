@@ -116,29 +116,53 @@
   /* ── 지도 ── */
   #map{position:fixed; inset:0; z-index:1; background:#E9EEF4}
   .leaflet-container{font-family:inherit;background:#E9EEF4}
-  .leaflet-tile-pane{filter:saturate(.82) contrast(.97) brightness(1.02)}
+  .leaflet-tile-pane{filter:saturate(.42) contrast(.94) brightness(1.03)}
   .leaflet-control-attribution{font-size:9px;line-height:1.35;background:rgba(255,255,255,.86);color:#475569;padding:2px 6px;border-radius:8px 0 0 8px;max-width:78vw}
   .leaflet-control-attribution a{color:#334155}
   .leaflet-bottom.leaflet-right{bottom:calc(var(--peek) + 4px);right:4px}
 
-  /* 핀 */
+  /* 핀 — 가격 말풍선(pill) 마커: 일반(네이비) · HUG 포기(에메랄드) · 정비구역 매칭(오렌지) */
   .pin-wrap{background:transparent;border:0}
-  .pin-hit{width:28px;height:28px;display:grid;place-items:center}
-  .pin{display:block;border-radius:50%;border:1.6px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.4)}
-  .pin-r{width:10px;height:10px;background:#475569}
-  .pin-m{width:17px;height:17px;background:var(--amber);border-width:2px;box-shadow:0 2px 6px rgba(217,119,6,.48)}
-  .pin-m::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#fff;margin:4px auto 0}
+  .pin-pill{
+    --pin-bg:#0F172A;
+    position:absolute;left:0;bottom:4px;transform:translateX(-50%);
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:40px;height:25px;padding:0 8px;border-radius:999px;
+    border:2px solid #fff;background:var(--pin-bg);color:#fff;
+    font-size:12px;font-weight:800;letter-spacing:-.02em;line-height:1;
+    white-space:nowrap;font-variant-numeric:tabular-nums;
+    box-shadow:0 3px 8px rgba(15,23,42,.45),0 1px 2px rgba(15,23,42,.5);
+    transform-origin:50% 100%;pointer-events:auto;cursor:pointer;
+    transition:transform 120ms ease-out,box-shadow 120ms ease-out;
+  }
+  .pin-pill::after{
+    content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+    margin-top:-1px;width:0;height:0;
+    border-left:5px solid transparent;border-right:5px solid transparent;
+    border-top:7px solid var(--pin-bg);
+    filter:drop-shadow(0 1px 1px rgba(15,23,42,.35));
+  }
+  .pin-pill.pin-r{--pin-bg:#0F172A}
+  .pin-pill.pin-h{--pin-bg:#047857}
+  .pin-pill.pin-m{--pin-bg:#EA580C}
+  .pin-pill:hover{transform:translateX(-50%) scale(1.06)}
+  .pin-wrap.pin-active .pin-pill,
+  .pin-wrap.pin-active .pin-pill:hover{
+    transform:translateX(-50%) scale(1.16);
+    box-shadow:0 0 0 4px rgba(59,130,246,.95),0 6px 16px rgba(15,23,42,.55);
+  }
 
   /* 클러스터 */
   .cl-wrap{background:transparent;border:0}
   .cl{
     display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;
     font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1;
-    border:2px solid #fff;box-shadow:0 3px 10px rgba(15,23,42,.28);
+    border:2.5px solid #fff;box-shadow:0 4px 14px rgba(15,23,42,.4),0 1px 3px rgba(15,23,42,.32);
+    text-shadow:0 1px 2px rgba(15,23,42,.35);
     position:relative
   }
-  .cl-r{background:radial-gradient(circle at 35% 28%,#475569,#1E293B)}
-  .cl-m{background:radial-gradient(circle at 35% 28%,#F59E0B,#B45309)}
+  .cl-r{background:radial-gradient(circle at 35% 28%,#334155,#0F172A)}
+  .cl-m{background:radial-gradient(circle at 35% 28%,#FB923C,#C2410C)}
   .cl i{
     position:absolute;right:-3px;top:-4px;font-style:normal;font-size:9px;font-weight:800;
     background:#fff;color:var(--amber-ink);border:1px solid #FCD34D;border-radius:999px;padding:1px 4px;box-shadow:0 1px 3px rgba(15,23,42,.15)
@@ -508,7 +532,7 @@
 
   var META = null, ITEMS = [], ZONES = [], ZONE_MAP = {}, REGION_COUNTS = {}, SG_BY_REGION = {}, USE_COUNTS = {}, PRICE_COUNTS = {}, FAIL_COUNTS = {}, WHEN_COUNTS = {};
   var map, clusterLayer, tileOSM, tileEsri, currentTile = 'osm', zoneLayer = null, zoneOn = true;
-  var MARKERS = {}, visibleIds = null, AS_OF = '2026-12-21';
+  var MARKERS = {}, visibleIds = null, activePinId = null, AS_OF = '2026-12-21';
   var listCache = [], listRendered = 0, PAGE = 40;
   var detailItemId = null, toastTimer = null;
   var PEEK_H = 140;
@@ -551,6 +575,29 @@
     }
     if (Math.abs(v) >= 1e4) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만';
     return v.toLocaleString('ko-KR');
+  }
+  // 지도 핀용 짧은 금액 표기 (예: 1.4억, 8,500만)
+  function krwShort(v) {
+    if (v == null || isNaN(v)) return '';
+    v = Number(v);
+    if (v >= 1e8) {
+      var eok = v / 1e8;
+      if (eok >= 100) return Math.round(eok).toLocaleString('ko-KR') + '억';
+      var r = Math.round(eok * 10) / 10;
+      return r.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '억';
+    }
+    if (v >= 1e4) {
+      var man = v / 1e4;
+      man = man >= 1000 ? Math.round(man / 10) * 10 : Math.round(man);
+      return man.toLocaleString('ko-KR') + '만';
+    }
+    return Math.round(v).toLocaleString('ko-KR') + '원';
+  }
+  function pinLabel(it) {
+    if (it.min != null && !isNaN(it.min)) return krwShort(it.min);
+    var digits = String(it.cs || '').replace(/[^0-9]/g, '');
+    if (digits) return digits.slice(-5);
+    return USE_NAME[it.u] || '물건';
   }
   function wonFull(v) {
     if (v == null || isNaN(v)) return '';
@@ -679,22 +726,36 @@
       }
     }).addTo(map);
 
-    // 개별 핀 아이콘 (한 번만 만든다)
-    var iconRegular = L.divIcon({ html: '<div class="pin-hit"><span class="pin pin-r"></span></div>', className: 'pin-wrap', iconSize: [28, 28], iconAnchor: [14, 14] });
-    var iconMatched = L.divIcon({ html: '<div class="pin-hit"><span class="pin pin-m"></span></div>', className: 'pin-wrap', iconSize: [28, 28], iconAnchor: [14, 14] });
-
+    // 개별 핀 — 고대비 가격 말풍선(pill) 아이콘
     var allMarkers = [];
     visibleIds = new Set();
     ITEMS.forEach(function (it) {
       if (!it._ll) return;
+      var kind = it.mt ? 'm' : (it.wk === 'good' ? 'h' : 'r');
+      var baseZ = kind === 'm' ? 400 : (kind === 'h' ? 200 : 0);
+      var icon = L.divIcon({
+        html: '<div class="pin-pill pin-' + kind + '">' + esc(pinLabel(it)) + '</div>',
+        className: 'pin-wrap',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
       var m = L.marker(it._ll, {
-        icon: it.mt ? iconMatched : iconRegular,
+        icon: icon,
         keyboard: false,
-        title: it.id,
-        zIndexOffset: it.mt ? 400 : 0
+        title: it.cs + ' · ' + krw(it.min) + ' · ' + fullAddress(it),
+        zIndexOffset: baseZ
       });
       m.options.mt = !!it.mt;
+      m.options.hug = it.wk === 'good';
       m.options.itemId = it.id;
+      m.options.baseZ = baseZ;
+      m.on('add', function () {
+        var el = m.getElement();
+        if (!el) return;
+        var on = activePinId === it.id;
+        el.classList.toggle('pin-active', on);
+        m.setZIndexOffset(on ? 2000 : baseZ);
+      });
       m.on('click', function () { openDetail(it.id); });
       MARKERS[it.id] = m;
       allMarkers.push(m);
@@ -745,6 +806,21 @@
   }
 
   function makeMarkerLookup() { return MARKERS; }
+
+  function setActivePin(id) {
+    if (activePinId !== id && activePinId && MARKERS[activePinId]) {
+      var prev = MARKERS[activePinId];
+      var pel = prev.getElement();
+      if (pel) pel.classList.remove('pin-active');
+      prev.setZIndexOffset(prev.options.baseZ || 0);
+    }
+    activePinId = (id && MARKERS[id]) ? id : null;
+    if (!activePinId) return;
+    var m = MARKERS[activePinId];
+    var el = m.getElement();
+    if (el) el.classList.add('pin-active');
+    m.setZIndexOffset(2000);
+  }
 
   function updateMap(rows) {
     var next = new Set();
@@ -1109,6 +1185,7 @@
     if (!it) return;
     clearTimeout(detailTimer);
     detailItemId = id;
+    setActivePin(id);
     $('#detailBody').innerHTML = detailHTML(it);
     $('#detailTopMadang').href = madangsUrl(it);
     var d = $('#detailSheet');
@@ -1456,6 +1533,7 @@
         var it = ITEMS.filter(function (x) { return x.id === locBtn.getAttribute('data-maploc'); })[0];
         closeDetail();
         if (it && it._ll) {
+          setActivePin(it.id);
           map.setView(it._ll, 17, { animate: true });
           setSheet('peek', true);
           showToast('지도에서 위치를 표시했어요');
