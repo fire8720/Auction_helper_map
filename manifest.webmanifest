@@ -1,0 +1,18 @@
+{
+  "name": "경매도우미 지도",
+  "short_name": "경매지도",
+  "description": "2026-12-21 기준 서울·경기 재개발 경매 물건 1,950건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
