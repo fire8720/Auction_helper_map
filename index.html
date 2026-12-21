@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light only">
 <title>경매도우미 지도 — 재개발 경매 물건 한눈에</title>
 <meta name="theme-color" content="#F8FAFC">
-<meta name="description" content="2026-12-21 기준 서울·경기 재개발 경매 물건 1,950건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 매칭 · HUG 포기 · 공시가격 · 주변 낙찰가율)">
+<meta name="description" content="2026-12-21 기준 서울·경기 재개발 경매 물건 3,651건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 매칭 · HUG 포기 · 공시가격 · 주변 낙찰가율 · 경매마당 보강)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -407,10 +407,10 @@
     </div>
   </div>
   <div class="chips" id="quickChips" role="group" aria-label="빠른 필터">
-    <button class="chip chip-amber" data-quick="matched" aria-pressed="false">정비구역 <b>87</b></button>
+    <button class="chip chip-amber" data-quick="matched" aria-pressed="false">정비구역 <b>314</b></button>
     <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>101</b></button>
-    <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>304</b></button>
-    <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>439</b></button>
+    <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>1081</b></button>
+    <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>635</b></button>
   </div>
 </header>
 
@@ -1615,7 +1615,7 @@
     ]).then(function (res) {
       prepareData(res[0], res[1]);
       var c = META.counts || {};
-      $('#asofLine').textContent = AS_OF + ' 기준 · ' + Number(c.total || ITEMS.length).toLocaleString('ko-KR') + '건 · 서울 15구 · 경기 47시군구';
+      $('#asofLine').textContent = AS_OF + ' 기준 · ' + Number(c.total || ITEMS.length).toLocaleString('ko-KR') + '건 · 서울 ' + (c.seoulGu || 25) + '구 · 경기 ' + (c.gyeonggiSigungu || 47) + '시군구';
       // 빠른 칩 카운트 반영
       var qm = $('[data-quick="matched"] b'); if (qm) qm.textContent = c.matched;
       var qt = $('[data-quick="today"] b'); if (qt) qt.textContent = WHEN_COUNTS.today;
