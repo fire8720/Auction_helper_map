@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="경매도우미 지도">
-<link rel="manifest" href="manifest.webmanifest?v=20261224-2335">
+<link rel="manifest" href="manifest.webmanifest?v=20261224-2358">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -412,6 +412,12 @@
   .areastrip.area-none{background:var(--fill);border-color:var(--line)}
   .areastrip.area-none .al{background:var(--fill2);color:var(--quiet)}
   .areastrip.area-none strong{color:var(--quiet);font-size:14px}
+  .areastrip.area-split{align-items:center;row-gap:5px}
+  .areastrip .asplit{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;flex:1 1 200px;min-width:0}
+  .areastrip .apart{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}
+  .areastrip .apart b{font-size:15.5px;font-weight:800;letter-spacing:-.025em;color:var(--amber-ink);line-height:1.2}
+  .areastrip .apart em{font-style:normal;font-size:11px;font-weight:700;color:var(--amber-ink)}
+  .areastrip .asep{color:#B45309;font-weight:800;font-size:12px;line-height:1}
   .statuschips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .schip{
     display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:11px;
@@ -806,7 +812,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var VER = '20261224-2335';
+  var VER = '20261224-2358';
   var USE_NAME = { apt: '아파트', villa: '다세대·빌라', house: '단독·다가구', etc: '오피스텔·기타', car: '차량·중기' };
   var USE_ORDER = ['apt', 'villa', 'house', 'etc', 'car'];
   var PRICE_NAME = { p1: '1억 이하', p2: '1억~3억', p3: '3억~5억', p4: '5억 이상' };
@@ -974,12 +980,27 @@
   }
   function fmtPyeong(p) { return (Math.round(p * 10) / 10).toFixed(1); }
   function fmtSqm(a) { return (Math.round(a * 100) / 100).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '㎡'; }
+  // 단독·다가구: 대지면적(land_area)·건물면적(build_area) 분리값 (㎡, 없으면 null)
+  function singleAreas(it) {
+    var la = Number(it && it.land_area), ba = Number(it && it.build_area);
+    return {
+      land: (it && it.land_area != null && isFinite(la) && la > 0) ? la : null,
+      build: (it && it.build_area != null && isFinite(ba) && ba > 0) ? ba : null
+    };
+  }
   function areaShortText(it) {
     var kind = areaKind(it), a = areaSqm(it);
+    if (kind === 'single') {
+      var sp = singleAreas(it);
+      if (sp.land != null && sp.build != null) return '대지 ' + fmtPyeong(sp.land / PYEONG_SQM) + '평 · 건물 ' + fmtPyeong(sp.build / PYEONG_SQM) + '평';
+      if (sp.land != null) return '대지 ' + fmtPyeong(sp.land / PYEONG_SQM) + '평';
+      if (sp.build != null) return '건물 ' + fmtPyeong(sp.build / PYEONG_SQM) + '평';
+      if (a != null) return '대지·건물 ' + fmtPyeong(a / PYEONG_SQM) + '평';
+      return '';
+    }
     if (a == null) return '';
     var p = fmtPyeong(a / PYEONG_SQM);
     if (kind === 'land') return '대지 ' + p + '평';
-    if (kind === 'single') return '대지·건물 ' + p + '평';
     return '전용 ' + p + '평';
   }
   function areaStripHTML(it) {
@@ -990,17 +1011,30 @@
     if (kind === 'land' && a != null) {
       return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지면적</span><strong>대지 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em><small>토지 물건<br>전용면적 미기재</small></div>';
     }
-    if (kind === 'single' && a != null) {
-      return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지·건물면적</span><strong>대지·건물 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em><small>호실 전용면적<br>미기재</small></div>';
+    if (kind === 'single') {
+      var sp = singleAreas(it);
+      if (sp.land != null && sp.build != null) {
+        return '<div class="areastrip area-land area-split" id="areaStrip"><span class="al">대지·건물면적</span>'
+          + '<span class="asplit"><span class="apart"><b>대지 ' + fmtPyeong(sp.land / PYEONG_SQM) + '평</b><em>(' + fmtSqm(sp.land) + ')</em></span>'
+          + '<span class="asep">·</span>'
+          + '<span class="apart"><b>건물 ' + fmtPyeong(sp.build / PYEONG_SQM) + '평</b><em>(' + fmtSqm(sp.build) + ')</em></span></span></div>';
+      }
+      if (sp.land != null) {
+        return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지면적</span><strong>대지 ' + fmtPyeong(sp.land / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(sp.land) + ')</em><small>건물면적 미기재</small></div>';
+      }
+      if (sp.build != null) {
+        return '<div class="areastrip area-land" id="areaStrip"><span class="al">건물면적</span><strong>건물 ' + fmtPyeong(sp.build / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(sp.build) + ')</em><small>대지면적 미기재</small></div>';
+      }
+      if (a != null) {
+        return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지·건물면적</span><strong>대지·건물 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em><small>대지·건물 분리<br>미기재</small></div>';
+      }
+      return '<div class="areastrip area-none" id="areaStrip"><span class="al">대지·건물면적</span><strong>면적 미기재</strong><small>호실 전용면적<br>미기재</small></div>';
     }
     if (kind === 'vehicle') {
       return '<div class="areastrip area-none" id="areaStrip"><span class="al">전용면적</span><strong>전용면적 미기재</strong><small>차량·중기 물건</small></div>';
     }
     if (kind === 'land') {
       return '<div class="areastrip area-none" id="areaStrip"><span class="al">대지면적</span><strong>면적 미기재</strong><small>토지 물건<br>전용면적 미기재</small></div>';
-    }
-    if (kind === 'single') {
-      return '<div class="areastrip area-none" id="areaStrip"><span class="al">대지·건물면적</span><strong>면적 미기재</strong><small>호실 전용면적<br>미기재</small></div>';
     }
     return '<div class="areastrip area-none" id="areaStrip"><span class="al">전용면적</span><strong>전용면적 미기재</strong></div>';
   }
@@ -1883,10 +1917,19 @@
         var k = areaKind(it), a = areaSqm(it);
         if (k === 'exclusive' && a != null) return '<dt>전용면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span></dd>';
         if (k === 'land' && a != null) return '<dt>대지면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span> · 전용면적 미기재(토지)</dd>';
-        if (k === 'single' && a != null) return '<dt>대지·건물면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span> · 전용면적 미기재</dd>';
+        if (k === 'single') {
+          var sp = singleAreas(it);
+          if (sp.land != null || sp.build != null) {
+            return '<dt>대지면적</dt><dd>' + (sp.land != null ? '<b>' + fmtPyeong(sp.land / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(sp.land) + ')</span>' : '미기재')
+              + '</dd>'
+              + '<dt>건물면적</dt><dd>' + (sp.build != null ? '<b>' + fmtPyeong(sp.build / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(sp.build) + ')</span>' : '미기재')
+              + ' <span class="muted">· 전용면적 미기재</span></dd>';
+          }
+          if (a != null) return '<dt>대지·건물면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span> · 전용면적 미기재</dd>';
+          return '<dt>대지·건물면적</dt><dd>미기재 · 전용면적 미기재</dd>';
+        }
         if (k === 'vehicle') return '<dt>전용면적</dt><dd>미기재 <span class="muted">(차량·중기)</span></dd>';
         if (k === 'land') return '<dt>대지면적</dt><dd>미기재 · 전용면적 미기재(토지)</dd>';
-        if (k === 'single') return '<dt>대지·건물면적</dt><dd>미기재 · 전용면적 미기재</dd>';
         return '<dt>전용면적</dt><dd>미기재</dd>';
       })()
       + '<dt>매각기일</dt><dd><b>' + esc(it.sale) + '</b> <span class="muted">(' + ddayLabel(it.dday) + ')</span> · 유찰 ' + it.fail + '회</dd>'
