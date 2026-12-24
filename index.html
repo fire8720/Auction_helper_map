@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="경매도우미 지도">
-<link rel="manifest" href="manifest.webmanifest?v=20261224-2310">
+<link rel="manifest" href="manifest.webmanifest?v=20261224-2335">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -118,6 +118,8 @@
   .chip-zone .zcdot{width:7px;height:7px;border-radius:50%;background:#fff;flex:none;display:inline-block}
   .chip-zone b{color:rgba(255,255,255,.88);font-weight:700}
   .chip.openfilter{background:var(--card);border:1px dashed #CBD5E1;color:var(--quiet)}
+  .chip-area[aria-pressed="true"]{background:var(--blue);max-width:220px;overflow:hidden}
+  .chip-area b{color:rgba(255,255,255,.88);font-weight:700}
 
   /* ── 지도 ── */
   #map{position:fixed; inset:0; z-index:1; background:#E8EDF3}
@@ -355,6 +357,7 @@
   .seg button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.12)}
   .chipwrap{display:flex;flex-wrap:wrap;gap:5px}
   .chipwrap .chip{min-height:40px}
+  .fsub{font-size:10.5px;color:var(--faint);line-height:1.45;margin-top:6px}
   .sgwrap{margin-top:7px;max-height:150px;overflow-y:auto;padding-right:2px}
   .fnote{font-size:10.5px;color:var(--quiet);line-height:1.5;margin:12px 2px 4px;border-top:1px solid var(--line);padding-top:10px}
   .ffoot{flex:none;padding:9px 14px 11px;border-top:1px solid var(--line);background:var(--card)}
@@ -397,6 +400,18 @@
   .stat.hi strong{color:#1D4ED8}
   .stat em.dd{font-style:normal;font-size:11px;font-weight:800;color:var(--quiet);margin-left:1px}
   .stat em.dd.today{color:var(--out)}
+  .areastrip{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:9px 0 8px;padding:10px 12px;border-radius:14px;background:var(--blue-soft);border:1px solid #BFDBFE}
+  .areastrip .al{flex:none;font-size:11px;font-weight:800;color:#1D4ED8;background:#DBEAFE;border-radius:8px;padding:3px 7px}
+  .areastrip strong{font-size:17px;font-weight:800;letter-spacing:-.025em;color:#1D4ED8;line-height:1.2}
+  .areastrip em{font-style:normal;font-size:11.5px;font-weight:700;color:#3B5B99}
+  .areastrip small{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--quiet);text-align:right;line-height:1.35}
+  .areastrip.area-land{background:var(--amber-bg);border-color:#FDE68A}
+  .areastrip.area-land .al{background:#FDE68A;color:var(--amber-ink)}
+  .areastrip.area-land strong{color:var(--amber-ink)}
+  .areastrip.area-land em{color:var(--amber-ink)}
+  .areastrip.area-none{background:var(--fill);border-color:var(--line)}
+  .areastrip.area-none .al{background:var(--fill2);color:var(--quiet)}
+  .areastrip.area-none strong{color:var(--quiet);font-size:14px}
   .statuschips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .schip{
     display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:11px;
@@ -661,6 +676,7 @@
     </div>
     <div class="chips" id="quickChips" role="group" aria-label="빠른 필터">
       <button class="chip chip-zone" data-quick="zone" id="zoneChip" aria-pressed="false" hidden></button>
+      <button class="chip chip-area" data-quick="area" id="areaChip" aria-pressed="false" hidden></button>
       <button class="chip" data-quick="matched" aria-pressed="false">정비구역 <b>259</b></button>
       <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>187</b></button>
       <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>1012</b></button>
@@ -733,6 +749,11 @@
       <div class="chipwrap" id="fUses" role="group" aria-label="물건종류"></div>
     </div>
     <div class="fsec">
+      <h3>전용면적 (평)</h3>
+      <div class="chipwrap" id="fArea" role="group" aria-label="전용면적 구간"></div>
+      <p class="fsub">평수는 전용면적(㎡ ÷ 3.305785) 기준이며, 토지·차량·단독주택 등 전용면적이 없는 물건은 구간을 고르면 제외됩니다.</p>
+    </div>
+    <div class="fsec">
       <h3>최저가 구간</h3>
       <div class="chipwrap" id="fPrice" role="group" aria-label="최저가 구간"></div>
     </div>
@@ -785,7 +806,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var VER = '20261224-2310';
+  var VER = '20261224-2335';
   var USE_NAME = { apt: '아파트', villa: '다세대·빌라', house: '단독·다가구', etc: '오피스텔·기타', car: '차량·중기' };
   var USE_ORDER = ['apt', 'villa', 'house', 'etc', 'car'];
   var PRICE_NAME = { p1: '1억 이하', p2: '1억~3억', p3: '3억~5억', p4: '5억 이상' };
@@ -793,6 +814,12 @@
   var FAIL_NAME = { '0': '신건(0회)', '1-2': '1~2회', '3-5': '3~5회', '6+': '6회 이상' };
   var FAIL_ORDER = ['0', '1-2', '3-5', '6+'];
   var REGION_ORDER = ['서울', '경기', '기타'];
+  var PYEONG_SQM = 3.305785;
+  var AREA_NAME = { a: '10평 이하', b: '10~18평', c: '18~25평', d: '25~34평', e: '34평 초과' };
+  var AREA_ORDER = ['a', 'b', 'c', 'd', 'e'];
+  var AREA_LAND_RE = /대지|전답|임야|^전$/;
+  var AREA_VEHICLE_RE = /자동차|중기/;
+  var AREA_SINGLE_RE = /^(단독주택|다가구|단독주택다가구|다가구주택)$/;
 
   // 재개발닷컴식 유형별 색: 신통(레드/코랄) · 모아타운/공공(그린) · 재개발/촉진(블루) · 재건축/선도지구(오렌지) · 기타 정비(슬레이트)
   var ZONE_CATS = {
@@ -804,7 +831,7 @@
   };
   var ZONE_CAT_ORDER = ['st', 'moa', 'rd', 'rc', 'etc'];
 
-  var META = null, ITEMS = [], ZONES = [], ZONE_MAP = {}, REGION_COUNTS = {}, SG_BY_REGION = {}, USE_COUNTS = {}, PRICE_COUNTS = {}, FAIL_COUNTS = {}, WHEN_COUNTS = {};
+  var META = null, ITEMS = [], ZONES = [], ZONE_MAP = {}, REGION_COUNTS = {}, SG_BY_REGION = {}, USE_COUNTS = {}, PRICE_COUNTS = {}, FAIL_COUNTS = {}, WHEN_COUNTS = {}, AREA_COUNTS = {};
   var map, clusterLayer, tileOSM, tileEsri, currentTile = 'osm', zoneLayer = null, zoneOn = true;
   var MARKERS = {}, visibleIds = null, activePinId = null, AS_OF = '2026-12-24';
   var listCache = [], listRendered = 0, PAGE = 40;
@@ -821,7 +848,7 @@
   var DIST_EDGES = [0, 50, 60, 70, 80, 90, 100, 110, 130];
 
   var state = {
-    q: '', region: '', sg: '', uses: new Set(), price: '', fail: '', when: '',
+    q: '', region: '', sg: '', uses: new Set(), price: '', fail: '', when: '', area: '',
     matched: false, small: false, hug: false, zone: null,
     sort: 'sale', inBounds: true
   };
@@ -918,6 +945,64 @@
     if (f <= 2) return '1-2';
     if (f <= 5) return '3-5';
     return '6+';
+  }
+  // 면적 구분: 대법원 물건 면적(area, ㎡)은 아파트·다세대 등 호실은 전용면적, 토지·단독주택·차량은 성격이 다르다.
+  function areaKind(it) {
+    var use = (it && it.use) || '';
+    if ((it && it.u) === 'car' || AREA_VEHICLE_RE.test(use)) return 'vehicle';
+    if (AREA_LAND_RE.test(use)) return 'land';
+    if (AREA_SINGLE_RE.test(use)) return 'single';
+    return 'exclusive';
+  }
+  function areaSqm(it) {
+    var a = Number(it && it.area);
+    return (it && it.area != null && isFinite(a) && a > 0) ? a : null;
+  }
+  function pyeongOf(it) {
+    if (areaKind(it) !== 'exclusive') return null;
+    var a = areaSqm(it);
+    return a == null ? null : a / PYEONG_SQM;
+  }
+  function areaBand(it) {
+    var p = pyeongOf(it);
+    if (p == null) return '';
+    if (p <= 10) return 'a';
+    if (p <= 18) return 'b';
+    if (p <= 25) return 'c';
+    if (p <= 34) return 'd';
+    return 'e';
+  }
+  function fmtPyeong(p) { return (Math.round(p * 10) / 10).toFixed(1); }
+  function fmtSqm(a) { return (Math.round(a * 100) / 100).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '㎡'; }
+  function areaShortText(it) {
+    var kind = areaKind(it), a = areaSqm(it);
+    if (a == null) return '';
+    var p = fmtPyeong(a / PYEONG_SQM);
+    if (kind === 'land') return '대지 ' + p + '평';
+    if (kind === 'single') return '대지·건물 ' + p + '평';
+    return '전용 ' + p + '평';
+  }
+  function areaStripHTML(it) {
+    var kind = areaKind(it), a = areaSqm(it);
+    if (kind === 'exclusive' && a != null) {
+      return '<div class="areastrip" id="areaStrip"><span class="al">전용면적</span><strong>전용 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em></div>';
+    }
+    if (kind === 'land' && a != null) {
+      return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지면적</span><strong>대지 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em><small>토지 물건<br>전용면적 미기재</small></div>';
+    }
+    if (kind === 'single' && a != null) {
+      return '<div class="areastrip area-land" id="areaStrip"><span class="al">대지·건물면적</span><strong>대지·건물 ' + fmtPyeong(a / PYEONG_SQM) + '평</strong><em>(' + fmtSqm(a) + ')</em><small>호실 전용면적<br>미기재</small></div>';
+    }
+    if (kind === 'vehicle') {
+      return '<div class="areastrip area-none" id="areaStrip"><span class="al">전용면적</span><strong>전용면적 미기재</strong><small>차량·중기 물건</small></div>';
+    }
+    if (kind === 'land') {
+      return '<div class="areastrip area-none" id="areaStrip"><span class="al">대지면적</span><strong>면적 미기재</strong><small>토지 물건<br>전용면적 미기재</small></div>';
+    }
+    if (kind === 'single') {
+      return '<div class="areastrip area-none" id="areaStrip"><span class="al">대지·건물면적</span><strong>면적 미기재</strong><small>호실 전용면적<br>미기재</small></div>';
+    }
+    return '<div class="areastrip area-none" id="areaStrip"><span class="al">전용면적</span><strong>전용면적 미기재</strong></div>';
   }
   function shortDate(s) {
     if (!s) return '';
@@ -1105,6 +1190,7 @@
     });
 
     ITEMS = auctions.items || [];
+    AREA_COUNTS = {};
     ITEMS.forEach(function (it) {
       var si = it.id.indexOf('-');
       it.cs = si >= 0 ? it.id.slice(0, si) : it.id;
@@ -1128,6 +1214,8 @@
       PRICE_COUNTS[pb] = (PRICE_COUNTS[pb] || 0) + 1;
       var fb = failBucket(it.fail);
       FAIL_COUNTS[fb] = (FAIL_COUNTS[fb] || 0) + 1;
+      var ab = areaBand(it);
+      if (ab) AREA_COUNTS[ab] = (AREA_COUNTS[ab] || 0) + 1;
     });
     WHEN_COUNTS.today = ITEMS.filter(function (it) { return it.dday === 0; }).length;
     WHEN_COUNTS['7d'] = ITEMS.filter(function (it) { return it.dday >= 0 && it.dday <= 7; }).length;
@@ -1500,6 +1588,7 @@
     if (f.sg && it.sg !== f.sg) return false;
     if (f.uses && f.uses.size && !f.uses.has(it.u)) return false;
     if (f.price && priceBand(it.min) !== f.price) return false;
+    if (f.area && areaBand(it) !== f.area) return false;
     if (f.fail && failBucket(it.fail) !== f.fail) return false;
     if (f.when === 'today' && it.dday !== 0) return false;
     if (f.when === '7d' && !(it.dday >= 0 && it.dday <= 7)) return false;
@@ -1522,6 +1611,7 @@
     if (state.sg) n++;
     if (state.uses.size) n++;
     if (state.price) n++;
+    if (state.area) n++;
     if (state.fail) n++;
     if (state.when) n++;
     if (state.matched) n++;
@@ -1533,7 +1623,7 @@
   function syncQuickChips() {
     $$('#quickChips .chip[data-quick]').forEach(function (b) {
       var k = b.getAttribute('data-quick');
-      if (k === 'zone') return;
+      if (k === 'zone' || k === 'area') return;
       var on = (k === 'matched' && state.matched) || (k === 'today' && state.when === 'today') || (k === 'hug' && state.hug) || (k === 'small' && state.small);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -1551,6 +1641,18 @@
       } else {
         zc.hidden = true;
         zc.setAttribute('aria-pressed', 'false');
+      }
+    }
+    var ac = $('#areaChip');
+    if (ac) {
+      if (state.area && AREA_NAME[state.area]) {
+        ac.hidden = false;
+        ac.setAttribute('aria-pressed', 'true');
+        ac.innerHTML = '전용 ' + esc(AREA_NAME[state.area]) + ' ×';
+        ac.title = '전용면적 구간 필터 해제';
+      } else {
+        ac.hidden = true;
+        ac.setAttribute('aria-pressed', 'false');
       }
     }
     var n = activeFilterCount();
@@ -1571,7 +1673,7 @@
 
   function resetAll() {
     state.q = ''; state.region = ''; state.sg = ''; state.uses = new Set();
-    state.price = ''; state.fail = ''; state.when = '';
+    state.price = ''; state.fail = ''; state.when = ''; state.area = '';
     state.matched = false; state.small = false; state.hug = false; state.zone = null;
     $('#q').value = '';
     applyFilters({ fit: true, maxZoom: 10 });
@@ -1600,7 +1702,8 @@
     badges = badges.slice(0, 4).join('');
     var dcls = it.dday === 0 ? 'dday today' : 'dday';
     var failTxt = it.fail > 0 ? ('유찰 ' + it.fail + '회') : '신건';
-    var pyTxt = it.py ? (' · ' + it.py + '평') : '';
+    var areaTxt = areaShortText(it);
+    var pyTxt = areaTxt ? (' · ' + areaTxt) : '';
     var zcls = it._zcat ? (' z-' + it._zcat) : '';
     return '<div class="row' + zcls + '" role="listitem" tabindex="0" data-id="' + esc(it.id) + '">'
       + '<div class="row-top"><div class="badges">' + badges + '</div><span class="' + dcls + '">' + ddayLabel(it.dday) + '</span></div>'
@@ -1748,6 +1851,8 @@
     h += '<p class="dsub"><b>' + esc(it.cs) + '</b>' + (it.in ? ' <span>물건 ' + esc(it.in) + '</span>' : '') + ' · ' + esc(it.court) + ' · ' + esc(it.use || USE_NAME[it.u] || '기타') + '</p>';
     h += '</div>';
 
+    h += areaStripHTML(it);
+
     h += '<div class="statgrid">'
       + '<div class="stat"><span>감정가</span><strong>' + krw(it.appr) + '</strong><i>' + wonFull(it.appr) + '</i></div>'
       + '<div class="stat hi"><span>최저가</span><strong>' + krw(it.min) + '</strong><i>' + wonFull(it.min) + '</i></div>'
@@ -1774,7 +1879,16 @@
       + '<dt>사건번호</dt><dd><b>' + esc(it.cs) + '</b>' + (it.in ? ' <span class="muted">물건 ' + esc(it.in) + '</span>' : '') + '</dd>'
       + '<dt>법원</dt><dd>' + esc(it.court) + '</dd>'
       + '<dt>용도</dt><dd>' + esc(it.use || USE_NAME[it.u] || '기타') + ' <span class="muted">(' + esc(USE_NAME[it.u] || '기타') + ')</span></dd>'
-      + '<dt>면적</dt><dd>' + (it.area != null ? esc(it.area) + '㎡' : '—') + (it.py ? ' · ' + esc(it.py) + '평' : '') + '</dd>'
+      + (function () {
+        var k = areaKind(it), a = areaSqm(it);
+        if (k === 'exclusive' && a != null) return '<dt>전용면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span></dd>';
+        if (k === 'land' && a != null) return '<dt>대지면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span> · 전용면적 미기재(토지)</dd>';
+        if (k === 'single' && a != null) return '<dt>대지·건물면적</dt><dd><b>' + fmtPyeong(a / PYEONG_SQM) + '평</b> <span class="muted">(' + fmtSqm(a) + ')</span> · 전용면적 미기재</dd>';
+        if (k === 'vehicle') return '<dt>전용면적</dt><dd>미기재 <span class="muted">(차량·중기)</span></dd>';
+        if (k === 'land') return '<dt>대지면적</dt><dd>미기재 · 전용면적 미기재(토지)</dd>';
+        if (k === 'single') return '<dt>대지·건물면적</dt><dd>미기재 · 전용면적 미기재</dd>';
+        return '<dt>전용면적</dt><dd>미기재</dd>';
+      })()
       + '<dt>매각기일</dt><dd><b>' + esc(it.sale) + '</b> <span class="muted">(' + ddayLabel(it.dday) + ')</span> · 유찰 ' + it.fail + '회</dd>'
       + '<dt>소재지</dt><dd>' + esc(fullAddr) + '</dd>'
       + '<dt>지역</dt><dd>' + esc(it.rg) + (it.sg ? ' · ' + esc(it.sg) : '') + '</dd>'
@@ -2350,13 +2464,13 @@
   function cloneStateToDraft() {
     draft = {
       region: state.region, sg: state.sg, uses: new Set(state.uses),
-      price: state.price, fail: state.fail, when: state.when,
+      price: state.price, fail: state.fail, when: state.when, area: state.area,
       matched: state.matched, small: state.small, hug: state.hug
     };
   }
 
   function draftCount() {
-    var f = { q: state.q, zone: state.zone, region: draft.region, sg: draft.sg, uses: draft.uses, price: draft.price, fail: draft.fail, when: draft.when, matched: draft.matched, small: draft.small, hug: draft.hug };
+    var f = { q: state.q, zone: state.zone, region: draft.region, sg: draft.sg, uses: draft.uses, price: draft.price, fail: draft.fail, when: draft.when, area: draft.area, matched: draft.matched, small: draft.small, hug: draft.hug };
     var n = 0;
     for (var i = 0; i < ITEMS.length; i++) if (matches(ITEMS[i], f)) n++;
     return n;
@@ -2393,6 +2507,13 @@
       if (!PRICE_COUNTS[p]) return;
       pHTML += '<button type="button" class="chip" data-fp="' + p + '" aria-pressed="' + (draft.price === p ? 'true' : 'false') + '">' + PRICE_NAME[p] + ' <b>' + PRICE_COUNTS[p] + '</b></button>';
     });
+    var aHTML = '<button type="button" class="chip" data-fa="" aria-pressed="' + (draft.area === '' ? 'true' : 'false') + '">전체</button>';
+    AREA_ORDER.forEach(function (k) {
+      if (!AREA_COUNTS[k]) return;
+      aHTML += '<button type="button" class="chip" data-fa="' + k + '" aria-pressed="' + (draft.area === k ? 'true' : 'false') + '">' + AREA_NAME[k] + ' <b>' + AREA_COUNTS[k] + '</b></button>';
+    });
+    $('#fArea').innerHTML = aHTML;
+
     $('#fPrice').innerHTML = pHTML;
 
     var fHTML = '';
@@ -2429,6 +2550,7 @@
     state.sg = draft.sg;
     state.uses = new Set(draft.uses);
     state.price = draft.price;
+    state.area = draft.area;
     state.fail = draft.fail;
     state.when = draft.when;
     state.matched = draft.matched;
@@ -2487,6 +2609,7 @@
       else if (k === 'today') { state.when = state.when === 'today' ? '' : 'today'; applyFilters({ fit: true, maxZoom: 12 }); }
       else if (k === 'hug') { state.hug = !state.hug; applyFilters({ fit: true, maxZoom: 12 }); }
       else if (k === 'small') { state.small = !state.small; applyFilters({ fit: true, maxZoom: 12 }); }
+      else if (k === 'area') { state.area = ''; applyFilters({ fit: true, maxZoom: 12 }); }
     });
     $('#filterBtn').addEventListener('click', openFilterSheet);
 
@@ -2494,7 +2617,7 @@
     $('#filterClose').addEventListener('click', closeFilterSheet);
     $('#filterBackdrop').addEventListener('click', closeFilterSheet);
     $('#filterReset').addEventListener('click', function () {
-      draft = { region: '', sg: '', uses: new Set(), price: '', fail: '', when: '', matched: false, small: false, hug: false };
+      draft = { region: '', sg: '', uses: new Set(), price: '', fail: '', when: '', area: '', matched: false, small: false, hug: false };
       renderFilterSheet();
     });
     $('#filterApply').addEventListener('click', applyFilterSheet);
@@ -2513,6 +2636,10 @@
       } else if (t.hasAttribute('data-fuse')) {
         var u = t.getAttribute('data-fuse');
         if (draft.uses.has(u)) draft.uses.delete(u); else draft.uses.add(u);
+        renderFilterSheet();
+      } else if (t.hasAttribute('data-fa')) {
+        var av = t.getAttribute('data-fa');
+        draft.area = (av === '') ? '' : ((draft.area === av) ? '' : av);
         renderFilterSheet();
       } else if (t.hasAttribute('data-fp')) {
         var p = t.getAttribute('data-fp');
