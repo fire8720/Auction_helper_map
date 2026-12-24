@@ -6,12 +6,12 @@
 <meta name="color-scheme" content="light only">
 <title>경매도우미 지도 — 재개발 경매 물건 한눈에</title>
 <meta name="theme-color" content="#FFFFFF">
-<meta name="description" content="2026-12-24 기준 서울·경기 재개발 경매 물건 3,434건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 유형별 경계·구역 카드 · HUG 포기 · 공시가격 · 주변 낙찰가율 분포 직접 계산 · 경매마당 보강)">
+<meta name="description" content="2026-12-25 기준 서울·경기 재개발 경매 물건 3,642건을 한 손으로 움직이는 지도에서 확인하는 경매도우미 지도 (정비구역 유형별 경계·구역 카드 · HUG 포기 · 공시가격 · 주변 낙찰가율 분포 직접 계산 · 경매마당 보강)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="경매도우미 지도">
-<link rel="manifest" href="manifest.webmanifest?v=20261224-2358">
+<link rel="manifest" href="manifest.webmanifest?v=20261225-0845">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -683,10 +683,10 @@
     <div class="chips" id="quickChips" role="group" aria-label="빠른 필터">
       <button class="chip chip-zone" data-quick="zone" id="zoneChip" aria-pressed="false" hidden></button>
       <button class="chip chip-area" data-quick="area" id="areaChip" aria-pressed="false" hidden></button>
-      <button class="chip" data-quick="matched" aria-pressed="false">정비구역 <b>259</b></button>
-      <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>187</b></button>
-      <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>1012</b></button>
-      <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>560</b></button>
+      <button class="chip" data-quick="matched" aria-pressed="false">정비구역 <b>254</b></button>
+      <button class="chip" data-quick="today" aria-pressed="false">오늘 기일 <b>0</b></button>
+      <button class="chip" data-quick="hug" aria-pressed="false">HUG 포기 <b>992</b></button>
+      <button class="chip" data-quick="small" aria-pressed="false">공시 1억↓ <b>588</b></button>
     </div>
   </header>
 
@@ -776,7 +776,7 @@
       <div class="chipwrap" id="fToggles" role="group" aria-label="조건"></div>
     </div>
     <p class="fnote" id="filterNote">
-      2026-12-24 공개 경매 정보 스냅샷입니다. 정비구역 매칭·공시가격·낙찰가율은 공개 데이터를 정리한 참고 정보이며, 입찰 전 법원 원문과 현장 확인이 필요합니다.
+      2026-12-25 공개 경매 정보 스냅샷입니다. 정비구역 매칭·공시가격·낙찰가율은 공개 데이터를 정리한 참고 정보이며, 입찰 전 법원 원문과 현장 확인이 필요합니다.
     </p>
   </div>
   <div class="ffoot">
@@ -812,7 +812,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var VER = '20261224-2358';
+  var VER = '20261225-0845';
   var USE_NAME = { apt: '아파트', villa: '다세대·빌라', house: '단독·다가구', etc: '오피스텔·기타', car: '차량·중기' };
   var USE_ORDER = ['apt', 'villa', 'house', 'etc', 'car'];
   var PRICE_NAME = { p1: '1억 이하', p2: '1억~3억', p3: '3억~5억', p4: '5억 이상' };
@@ -839,7 +839,7 @@
 
   var META = null, ITEMS = [], ZONES = [], ZONE_MAP = {}, REGION_COUNTS = {}, SG_BY_REGION = {}, USE_COUNTS = {}, PRICE_COUNTS = {}, FAIL_COUNTS = {}, WHEN_COUNTS = {}, AREA_COUNTS = {};
   var map, clusterLayer, tileOSM, tileEsri, currentTile = 'osm', zoneLayer = null, zoneOn = true;
-  var MARKERS = {}, visibleIds = null, activePinId = null, AS_OF = '2026-12-24';
+  var MARKERS = {}, visibleIds = null, activePinId = null, AS_OF = '2026-12-25';
   var listCache = [], listRendered = 0, PAGE = 40;
   var detailItemId = null, toastTimer = null;
   var PEEK_H = 152;
