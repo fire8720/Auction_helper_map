@@ -1613,8 +1613,8 @@
   // ───────────────────────── 부팅 ─────────────────────────
   function boot() {
     Promise.all([
-      fetch('data/auctions.json?v=20261224-0812', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('auctions ' + r.status); return r.json(); }),
-      fetch('data/zones.json?v=20261224-0812', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('zones ' + r.status); return r.json(); })
+      fetch('data/auctions.json?v=20261224-1025', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('auctions ' + r.status); return r.json(); }),
+      fetch('data/zones.json?v=20261224-1025', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('zones ' + r.status); return r.json(); })
     ]).then(function (res) {
       prepareData(res[0], res[1]);
       var c = META.counts || {};
