@@ -1867,7 +1867,10 @@
     else if (it.sl) add(it.sl.indexOf('위험') >= 0 ? 'warn' : 'info', '인수금', esc(it.sl));
     else add('muted', '인수금', '임차인 명세 미조회 — 경매마당 원문 확인');
 
-    if (m && m.tenantCount != null) add('info', '점유자', esc(m.tenantCount + '명') + (m.priority ? ' · ' + esc(m.priority) : ''));
+    if (m && m.tenantCount != null) {
+      var pr0 = m.priority || '';
+      add('info', '점유자', pr0.indexOf('점유자') >= 0 ? esc(pr0) : (esc(m.tenantCount + '명') + (pr0 ? ' · ' + esc(pr0) : '')));
+    }
     else add('muted', '점유자', '요약 없음 — 원문 확인');
 
     if (m && m.baseDate) add('info', '말소기준일', esc(m.baseDate));
